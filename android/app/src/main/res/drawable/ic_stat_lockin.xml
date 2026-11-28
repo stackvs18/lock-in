@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: white padlock, Android tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2 A5,5 0,0 0,7 7 L7,10 L5,10 L5,22 L19,22 L19,10 L17,10 L17,7 A5,5 0,0 0,12 2 Z M9,7 A3,3 0,0 1,15 7 L15,10 L9,10 Z M11,14 L11,18 L13,18 L13,14 Z" />
+</vector>

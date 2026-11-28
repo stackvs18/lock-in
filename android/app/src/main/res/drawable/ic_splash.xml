@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: the padlock in ink colour, so it suits light and dark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/lockin_fg"
+        android:pathData="M41,50 L41,40 A13,13 0,0 1,67 40 L67,50 L61,50 L61,40 A7,7 0,0 0,47 40 L47,50 Z" />
+    <path
+        android:fillColor="@color/lockin_fg"
+        android:fillType="evenOdd"
+        android:pathData="M36,50 L72,50 L72,80 L36,80 Z M51.5,59 L51.5,71 L56.5,71 L56.5,59 Z" />
+</vector>

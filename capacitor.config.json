@@ -1,0 +1,8 @@
+{
+  "appId": "app.lockin",
+  "appName": "Lock In",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

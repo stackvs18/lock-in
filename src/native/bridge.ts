@@ -1,0 +1,157 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { LockIn, isNative, type NativeOneOff, type NativeStatus, type SyncPayload } from '@/native/lockin';
+import { KIND_LABELS, routeFor } from '@/lib/presets';
+import { at } from '@/lib/time';
+import { applyNativeEvents, useData } from '@/store/data';
+import { closeTopLayer, openRoute, showTab, useUI } from '@/store/ui';
+import { create } from 'zustand';
+import type { Data } from '@/types';
+
+/** Everything Android needs to ring on time with the app closed. */
+export function buildPayload(d: Data, now = Date.now()): SyncPayload {
+  const oneOffs: NativeOneOff[] = [];
+  for (const t of d.tasks) {
+    if (t.done || t.alert === 'none' || !t.date || !t.time) continue;
+    const when = at(t.date, t.time);
+    if (when <= now) continue;
+    oneOffs.push({ id: `task:${t.id}`, title: t.title, note: t.note || 'Task due', mode: t.alert, at: when, snooze: d.settings.snooze, route: 'tasks', label: 'Task' });
+  }
+  if (d.focus.endsAt && d.focus.endsAt > now) {
+    const focusing = d.focus.phase === 'focus';
+    oneOffs.push({
+      id: 'focus',
+      title: focusing ? 'Focus session done' : 'Break over',
+      note: focusing ? 'Nice work. Take a break.' : 'Back to it. Lock in.',
+      mode: d.settings.focus.alert,
+      at: d.focus.endsAt,
+      snooze: 5,
+      route: 'focus',
+      label: 'Focus',
+    });
+  }
+  return {
+    pausedUntil: d.settings.pausedUntil ?? 0,
+    ringFor: d.settings.ringFor,
+    reminders: d.reminders.map((r) => ({
+      id: r.id,
+      title: r.title || 'Reminder',
+      note: r.note,
+      mode: r.mode,
+      schedule: r.schedule,
+      days: r.days,
+      enabled: r.enabled,
+      snooze: r.snooze,
+      route: routeFor(r),
+      label: KIND_LABELS[r.kind],
+    })),
+    oneOffs,
+  };
+}
+
+// ---------- status ----------
+
+export const useNative = create<{ status: NativeStatus | null }>(() => ({ status: null }));
+
+export async function refreshStatus() {
+  try {
+    useNative.setState({ status: await LockIn.status() });
+  } catch {
+    // Older native build without the method: leave it.
+  }
+}
+
+export async function requestNotifications() {
+  useNative.setState({ status: await LockIn.requestNotifications() });
+}
+
+// ---------- haptics, screen ----------
+
+export function haptic(ms = 12) {
+  if (!useData.getState().settings.haptics) return;
+  LockIn.vibrate({ ms }).catch(() => {});
+}
+
+export function keepAwake(on: boolean) {
+  if (on && !useData.getState().settings.keepAwake) return;
+  LockIn.keepAwake({ on }).catch(() => {});
+}
+
+export function setBarsDark(dark: boolean) {
+  if (!isNative) return;
+  SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+}
+
+// ---------- wiring ----------
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastSent = '';
+
+function scheduleSync(delay = 400) {
+  clearTimeout(timer);
+  timer = setTimeout(sync, delay);
+}
+
+async function sync() {
+  const payload = buildPayload(useData.getState());
+  const json = JSON.stringify(payload);
+  if (json === lastSent) return;
+  lastSent = json;
+  try {
+    await LockIn.sync(payload);
+    refreshStatus();
+  } catch (e) {
+    lastSent = '';
+    console.error('Lock In: could not schedule reminders', e);
+  }
+}
+
+async function pullEvents() {
+  try {
+    const { events } = await LockIn.takeEvents();
+    if (events.length) applyNativeEvents(events);
+  } catch {
+    /* web or old build */
+  }
+}
+
+/** Keep Android's alarms in step with the data, and bring back what happened while the app was closed. */
+export function startBridge() {
+  pullEvents();
+  sync();
+  refreshStatus();
+
+  useData.subscribe((state, prev) => {
+    if (state.reminders !== prev.reminders || state.tasks !== prev.tasks || state.settings !== prev.settings || state.focus !== prev.focus) {
+      scheduleSync();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    pullEvents();
+    // Past alerts drop out of the payload; a fresh sync also repairs anything the system cleared.
+    lastSent = '';
+    scheduleSync(50);
+    refreshStatus();
+  });
+
+  if (!isNative) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeTopLayer();
+    });
+    // In the browser, ?route=focus or ?route=breathe:box opens that page (handy for previews).
+    openRoute(new URLSearchParams(location.search).get('route'));
+    return;
+  }
+
+  LockIn.addListener('changed', () => pullEvents());
+  LockIn.addListener('route', ({ route }) => openRoute(route));
+  LockIn.addListener('back', () => {
+    if (closeTopLayer()) return;
+    if (useUI.getState().tab !== 'today') return showTab('today');
+    LockIn.exitApp();
+  });
+  LockIn.takeRoute()
+    .then(({ route }) => openRoute(route))
+    .catch(() => {});
+}
