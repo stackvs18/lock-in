@@ -80,7 +80,7 @@ function TaskForm({ task, close }: { task: Task; close: () => void }) {
       </div>
 
       <Field label="Note">
-        <textarea value={task.note} onChange={(e) => set({ note: e.target.value })} rows={3} placeholder="Details, links, anything" className="field-sizing-content min-h-20 w-full resize-none border-b border-line bg-transparent py-2 outline-none focus:border-fg" />
+        <textarea value={task.note} onChange={(e) => set({ note: e.target.value })} rows={3} placeholder="Details, links, anything" className="glass field-sizing-content min-h-24 w-full resize-none rounded-2xl p-4 outline-none" />
       </Field>
 
       <div className="flex items-center justify-between gap-4 border-t border-line pt-4">

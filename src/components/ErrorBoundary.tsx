@@ -25,8 +25,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         <span className="label">Lock In</span>
         <h1 className="display text-[40px]">Something broke on this screen</h1>
         <p className="text-muted">Your tasks and reminders are safe, and alarms keep ringing. Go back to Today and carry on.</p>
-        <pre className="overflow-x-auto border border-line-strong p-3 font-mono text-[11px] whitespace-pre-wrap text-muted">{this.state.error.message}</pre>
-        <button type="button" onClick={this.reset} className="h-12 bg-fg font-mono text-[12px] text-bg uppercase">
+        <pre className="glass overflow-x-auto rounded-2xl p-3 font-mono text-[11px] whitespace-pre-wrap text-muted">{this.state.error.message}</pre>
+        <button type="button" onClick={this.reset} className="press h-12 rounded-full bg-fg text-[15px] font-semibold text-bg">
           Back to Today
         </button>
       </div>

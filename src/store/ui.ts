@@ -1,16 +1,26 @@
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
-export type Tab = 'today' | 'tasks' | 'reminders' | 'focus' | 'settings';
+export type Tab = 'today' | 'plan' | 'grow' | 'focus' | 'me';
 export type FocusTab = 'timer' | 'breathe' | 'routines';
-export type TasksTab = 'todo' | 'habits';
+export type PlanTab = 'tasks' | 'reminders';
+export type GrowTab = 'reset' | 'habits' | 'quit' | 'challenges' | 'quests';
+export type MeTab = 'stats' | 'journal' | 'track' | 'bucket' | 'settings';
 
 export type Player = { type: 'breathe'; id: string; minutes?: number } | { type: 'routine'; id: string };
 
 interface UIState {
   tab: Tab;
   focusTab: FocusTab;
-  tasksTab: TasksTab;
+  planTab: PlanTab;
+  growTab: GrowTab;
+  meTab: MeTab;
+  /** Explore library open, on this kind. */
+  explore: string | null;
+  /** 66-day reset setup open. */
+  resetSetup: boolean;
+  /** Journal day open. */
+  journalDay: string | null;
   /** Task being edited. */
   task: string | null;
   /** Reminder being edited, or 'new'. */
@@ -24,7 +34,12 @@ interface UIState {
 export const useUI = create<UIState>(() => ({
   tab: 'today',
   focusTab: 'timer',
-  tasksTab: 'todo',
+  planTab: 'tasks',
+  growTab: 'reset',
+  meTab: 'stats',
+  explore: null,
+  resetSetup: false,
+  journalDay: null,
   task: null,
   reminder: null,
   habit: null,
@@ -44,7 +59,16 @@ export function openRoute(route: string | null | undefined) {
   const [kind, id] = route.split(':');
   if (kind === 'breathe' && id) return useUI.setState({ player: { type: 'breathe', id } });
   if (kind === 'routine' && id) return useUI.setState({ player: { type: 'routine', id } });
-  if (kind === 'today' || kind === 'tasks' || kind === 'reminders' || kind === 'focus' || kind === 'settings') showTab(kind);
+  if (kind === 'tasks' || kind === 'reminders') return go('plan', { planTab: kind });
+  if (kind === 'settings') return go('me', { meTab: 'settings' });
+  if (kind === 'reset') return go('grow', { growTab: 'reset' });
+  if (kind === 'today' || kind === 'plan' || kind === 'grow' || kind === 'focus' || kind === 'me') showTab(kind);
+}
+
+/** Switch tab and sub-tab together. */
+export function go(tab: Tab, sub: Partial<Pick<UIState, 'focusTab' | 'planTab' | 'growTab' | 'meTab'>> = {}) {
+  useUI.setState({ tab, ...sub });
+  window.scrollTo({ top: 0 });
 }
 
 // ---------- layers: sheets and players close with Android back or Escape, top first ----------

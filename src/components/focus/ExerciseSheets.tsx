@@ -44,7 +44,7 @@ function PatternEditor({ initial, close }: { initial?: BreathPattern; close: () 
           </Field>
         ))}
       </div>
-      <p className="font-mono text-[11px] text-muted">
+      <p className="px-1 text-[12px] text-muted">
         One breath is {cycle} seconds, about {Math.round((60 / cycle) * 10) / 10} a minute.
       </p>
       <div className="flex items-center justify-between border-t border-line pt-4">
@@ -131,9 +131,9 @@ function RoutineEditor({ initial, close }: { initial?: Routine; close: () => voi
       <Field label={`Steps · ${steps.length} · ${formatCountdown(total)}`}>
         <div className="grid gap-3">
           {steps.map((s, i) => (
-            <div key={s.id} className="grid gap-2 border border-line-strong p-3">
+            <div key={s.id} className="glass grid gap-2 rounded-[22px] p-3">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] text-faint">{i + 1}</span>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-raised text-[11px] font-semibold">{i + 1}</span>
                 <input value={s.title} onChange={(e) => setStep(i, { title: e.target.value })} placeholder="Step name" className={cn(fieldClass, 'h-9 flex-1')} />
                 <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid size-8 place-items-center text-muted disabled:opacity-25">
                   <ArrowUp className="size-4" />
@@ -149,7 +149,7 @@ function RoutineEditor({ initial, close }: { initial?: Routine; close: () => voi
               <div className="grid grid-cols-[1fr_auto] items-center gap-3">
                 <Stepper label="seconds" value={s.seconds} min={5} max={600} step={5} onChange={(seconds) => setStep(i, { seconds })} format={formatCountdown} />
                 {r.kind === 'eyes' && (
-                  <select value={s.motion} onChange={(e) => setStep(i, { motion: e.target.value as Motion })} className="h-10 border border-line-strong bg-transparent px-2 font-mono text-[12px]" aria-label="Guide">
+                  <select value={s.motion} onChange={(e) => setStep(i, { motion: e.target.value as Motion })} className="glass h-12 rounded-full px-3 text-[13px] font-medium" aria-label="Guide">
                     {MOTIONS.map((m) => (
                       <option key={m.value} value={m.value}>
                         {m.label}

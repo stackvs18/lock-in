@@ -1,35 +1,15 @@
 import { useState } from 'react';
-import { PageHeader } from '@/components/Nav';
 import { TaskRow } from '@/components/tasks/TaskRow';
-import { HabitsPanel } from '@/components/tasks/HabitsPanel';
-import { ConfirmButton, Empty, SectionHead, TextButton, TextTabs, fieldClass } from '@/components/ui/kit';
+import { Card, ConfirmButton, Empty, SectionHead, TextButton, fieldClass } from '@/components/ui/kit';
 import { useNow } from '@/hooks';
 import { groupTasks, parseQuickAdd } from '@/lib/tasks';
 import { dateKey, dayLabel, formatClock } from '@/lib/time';
 import { haptic } from '@/native/bridge';
 import { addTask, clearDone, useData } from '@/store/data';
-import { useUI, type TasksTab } from '@/store/ui';
+import { useUI } from '@/store/ui';
 import type { Task } from '@/types';
 
-const TABS: { value: TasksTab; label: string }[] = [
-  { value: 'todo', label: 'To-do' },
-  { value: 'habits', label: 'Habits' },
-];
-
-export function TasksPage() {
-  const tab = useUI((s) => s.tasksTab);
-  return (
-    <div className="grid gap-8">
-      <div>
-        <PageHeader label="Lock In" title={tab === 'todo' ? 'Tasks' : 'Habits'} />
-        <TextTabs label="Tasks or habits" className="mt-5" value={tab} options={TABS} onChange={(tasksTab) => useUI.setState({ tasksTab })} />
-      </div>
-      {tab === 'todo' ? <TodoPanel /> : <HabitsPanel />}
-    </div>
-  );
-}
-
-function TodoPanel() {
+export function TodoPanel() {
   const now = useNow(60_000);
   const tasks = useData((d) => d.tasks);
   const today = dateKey(now);
@@ -53,9 +33,11 @@ function TodoPanel() {
           list.length > 0 && (
             <section key={title}>
               <SectionHead title={`${title} · ${list.length}`} />
-              {list.map((t) => (
-                <TaskRow key={t.id} task={t} today={today} showDate={showDate} />
-              ))}
+              <Card>
+                {list.map((t) => (
+                  <TaskRow key={t.id} task={t} today={today} showDate={showDate} />
+                ))}
+              </Card>
             </section>
           ),
       )}
@@ -68,7 +50,13 @@ function TodoPanel() {
               <TextButton onClick={() => setShowDone(!showDone)}>{showDone ? 'Hide' : 'Show'}</TextButton>
             </div>
           </SectionHead>
-          {showDone && g.done.map((t) => <TaskRow key={t.id} task={t} today={today} />)}
+          {showDone && (
+            <Card>
+              {g.done.map((t) => (
+                <TaskRow key={t.id} task={t} today={today} />
+              ))}
+            </Card>
+          )}
         </section>
       )}
     </div>
@@ -99,17 +87,17 @@ function QuickAdd() {
       <div className="flex items-center gap-3">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task" enterKeyHint="done" className={fieldClass} />
         {parsed && (
-          <button type="button" onClick={() => submit(true)} className="h-9 shrink-0 font-mono text-[12px] text-muted uppercase">
+          <button type="button" onClick={() => submit(true)} className="press glass h-12 shrink-0 rounded-full px-4 text-[14px] font-semibold text-muted">
             More
           </button>
         )}
         {parsed && (
-          <button type="submit" className="h-9 shrink-0 font-mono text-[12px] uppercase">
+          <button type="submit" className="press h-12 shrink-0 rounded-full bg-fg px-5 text-[14px] font-semibold text-bg">
             Add
           </button>
         )}
       </div>
-      <p className="mt-2 h-4 font-mono text-[11px] text-muted">
+      <p className="mt-2 h-4 px-1 text-[12px] text-muted">
         {parsed && (parsed.date || parsed.time)
           ? [parsed.date ? dayLabel(parsed.date, today) : null, parsed.time ? `${formatClock(parsed.time, clock)}, with a notification` : null].filter(Boolean).join(' · ')
           : ''}

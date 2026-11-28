@@ -1,6 +1,5 @@
-import { PageHeader } from '@/components/Nav';
 import { PausedBanner, PauseControl, PermissionCard } from '@/components/reminders/Banners';
-import { Badge, Empty, SectionHead, TextButton, Toggle } from '@/components/ui/kit';
+import { Badge, Button, Card, Empty, SectionHead, Toggle } from '@/components/ui/kit';
 import { useNow } from '@/hooks';
 import { cn } from '@/lib/cn';
 import { KIND_LABELS, REMINDER_PRESETS } from '@/lib/presets';
@@ -12,7 +11,7 @@ import { addReminder, updateReminder, useData } from '@/store/data';
 import { useUI } from '@/store/ui';
 import type { ReminderKind } from '@/types';
 
-export function RemindersPage() {
+export function RemindersPanel() {
   const now = useNow();
   const data = useData();
   const { reminders, settings } = data;
@@ -21,29 +20,22 @@ export function RemindersPage() {
 
   return (
     <div className="grid gap-8">
-      <PageHeader
-        label="Lock In"
-        title="Reminders"
-        action={
-          <TextButton className="text-fg" onClick={() => useUI.setState({ reminder: 'new' })}>
-            + New
-          </TextButton>
-        }
-      />
+      <Button onClick={() => useUI.setState({ reminder: 'new' })}>+ New reminder</Button>
 
       <PermissionCard />
       {paused ? (
         <PausedBanner />
       ) : (
         reminders.length > 0 && (
-          <div className="-mb-4 flex justify-start">
+          <div className="-my-3 flex justify-start">
             <PauseControl />
           </div>
         )
       )}
 
-      <section>
-        {reminders.length === 0 && <Empty>No reminders yet. Start from one below, then change anything.</Empty>}
+      {reminders.length === 0 && <Empty>No reminders yet. Start from one below, then change anything.</Empty>}
+      {reminders.length > 0 && (
+      <Card>
         {reminders.map((r) => {
           const next = reminderNext(r, data, now);
           return (
@@ -54,7 +46,7 @@ export function RemindersPage() {
                   {r.mode === 'alarm' ? <Badge>Alarm</Badge> : <Badge outline>Notify</Badge>}
                 </span>
                 <span className="mt-1 block text-[13px] leading-snug text-muted">{describeReminder(r, settings.clock)}</span>
-                <span className="mt-1 block font-mono text-[11px] text-faint">
+                <span className="mt-1 block text-[12px] text-faint">
                   {!r.enabled ? 'Off' : next == null ? 'Never rings: pick some days or times' : `Next ${dateKey(next) === today ? '' : `${dayLabel(dateKey(next), today)} `}${formatTime(next, settings.clock)} · ${fromNow(next, now)}`}
                 </span>
               </button>
@@ -69,7 +61,8 @@ export function RemindersPage() {
             </div>
           );
         })}
-      </section>
+      </Card>
+      )}
 
       <Presets />
     </div>
@@ -81,7 +74,7 @@ export function Presets({ onPick }: { onPick?: (id: string) => void }) {
   return (
     <section>
       <SectionHead title="Start from" />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         {kinds.map((kind) => {
           const p = REMINDER_PRESETS[kind];
           return (
@@ -94,10 +87,10 @@ export function Presets({ onPick }: { onPick?: (id: string) => void }) {
                 useUI.setState({ reminder: id });
                 onPick?.(id);
               }}
-              className="flex min-h-16 flex-col items-start justify-center border border-line-strong px-3 py-2.5 text-left active:bg-raised"
+              className="press glass flex min-h-[72px] flex-col items-start justify-center rounded-[22px] px-4 py-3 text-left"
             >
               <span className="text-[14px] font-medium">{kind === 'custom' ? 'Your own' : p.title}</span>
-              <span className="mt-0.5 font-mono text-[10px] text-muted uppercase">{kind === 'custom' ? 'Blank' : `${KIND_LABELS[kind]} · ${p.mode === 'alarm' ? 'Alarm' : 'Notify'}`}</span>
+              <span className="mt-1 text-[11px] font-medium text-muted">{kind === 'custom' ? 'Blank' : `${KIND_LABELS[kind]} · ${p.mode === 'alarm' ? 'Alarm' : 'Notify'}`}</span>
             </button>
           );
         })}

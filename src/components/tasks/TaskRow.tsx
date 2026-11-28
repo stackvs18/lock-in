@@ -42,7 +42,7 @@ export function TaskRow({ task, today, showDate = false }: { task: Task; today: 
           {task.important && !task.done && <Star className="mt-[3px] size-3.5 shrink-0 fill-current" aria-label="Important" />}
         </span>
         {(meta.length > 0 || task.note) && !task.done && (
-          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-muted">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-muted">
             {meta}
             {task.note && <span className="min-w-0 truncate font-sans text-[12px] text-faint">{task.note}</span>}
           </span>

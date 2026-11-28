@@ -50,12 +50,105 @@ export interface Task {
   createdAt: number;
 }
 
+/** The four areas everything counts toward. */
+export type Pillar = 'body' | 'mind' | 'focus' | 'soul';
+
 export interface Habit {
   id: string;
   title: string;
   /** Days it is due, 0 = Sunday. */
   days: number[];
   createdAt: number;
+  pillar?: Pillar;
+  /** A hobby: any days, this many times a week. Unset for a daily habit. */
+  perWeek?: number;
+}
+
+/** Something to quit: counts the days since you last gave in. */
+export interface Vice {
+  id: string;
+  title: string;
+  pillar: Pillar;
+  /** When the current clean run started (ms). */
+  since: number;
+  /** Longest clean run, in days. */
+  best: number;
+  slips: number[];
+  createdAt: number;
+}
+
+/** A fixed number of days in a row, ticked daily. */
+export interface Challenge {
+  id: string;
+  title: string;
+  note: string;
+  pillar: Pillar;
+  length: number;
+  start: DateKey;
+  done: DateKey[];
+  createdAt: number;
+}
+
+/** A one-off thing to do once in your life (or this month). */
+export interface Quest {
+  id: string;
+  title: string;
+  note: string;
+  pillar: Pillar;
+  xp: number;
+  done: boolean;
+  doneAt: number | null;
+  createdAt: number;
+}
+
+export interface BucketItem {
+  id: string;
+  title: string;
+  done: boolean;
+  doneAt: number | null;
+  createdAt: number;
+}
+
+export interface JournalEntry {
+  /** 1 (awful) to 5 (great). */
+  mood: number | null;
+  gratitude: string[];
+  text: string;
+  updatedAt: number;
+}
+
+export interface Tracker {
+  id: string;
+  name: string;
+  unit: string;
+  /** Daily target, or a limit when lowerIsBetter. */
+  goal: number | null;
+  lowerIsBetter: boolean;
+  pillar: Pillar;
+  createdAt: number;
+}
+
+export type ResetArea = 'sleep' | 'water' | 'exercise' | 'mind' | 'screen' | 'cold';
+
+/** Answers to the setup questions; the whole program is worked out from these. */
+export interface ResetAnswers {
+  areas: ResetArea[];
+  wake: Clock;
+  bedtime: Clock;
+  /** Glasses a day now. */
+  water: number;
+  fitness: 'none' | 'some' | 'regular';
+  /** Hours on the phone a day now. */
+  screen: number;
+}
+
+export interface ResetProgram {
+  answers: ResetAnswers;
+  start: DateKey;
+  /** Miss a day and it starts again from day 1. */
+  hard: boolean;
+  /** Times hard mode sent you back to day 1. */
+  restarts: number;
 }
 
 export interface BreathPattern {
@@ -113,6 +206,10 @@ export interface DayLog {
   focusSessions: number;
   breatheMinutes: number;
   routines: number;
+  /** Reset program quest ids done. */
+  reset?: string[];
+  /** Tracker id → value logged. */
+  metrics?: Record<string, number>;
 }
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -149,4 +246,13 @@ export interface Data {
   settings: Settings;
   days: Record<DateKey, DayLog>;
   focus: FocusState;
+  vices: Vice[];
+  challenges: Challenge[];
+  quests: Quest[];
+  bucket: BucketItem[];
+  journal: Record<DateKey, JournalEntry>;
+  trackers: Tracker[];
+  reset: ResetProgram | null;
+  /** Your name, for the profile. */
+  name: string;
 }

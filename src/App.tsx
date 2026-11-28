@@ -1,24 +1,28 @@
+import { useEffect } from 'react';
 import { Nav } from '@/components/Nav';
 import { Toasts } from '@/components/Toasts';
 import { TodayPage } from '@/components/today/TodayPage';
-import { TasksPage } from '@/components/tasks/TasksPage';
+import { PlanPage } from '@/components/plan/PlanPage';
 import { TaskSheet } from '@/components/tasks/TaskSheet';
 import { HabitSheet } from '@/components/tasks/HabitSheet';
-import { RemindersPage } from '@/components/reminders/RemindersPage';
 import { ReminderSheet } from '@/components/reminders/ReminderSheet';
+import { GrowPage } from '@/components/grow/GrowPage';
+import { ExploreSheet } from '@/components/grow/ExploreSheet';
+import { ResetSetup } from '@/components/grow/ResetSetup';
 import { FocusPage } from '@/components/focus/FocusPage';
 import { PatternSheet, RoutineSheet } from '@/components/focus/ExerciseSheets';
 import { Player } from '@/components/focus/Player';
-import { SettingsPage } from '@/components/settings/SettingsPage';
+import { MePage } from '@/components/me/MePage';
 import { useFocusWatcher, useTheme } from '@/hooks';
+import { enforceHardMode } from '@/store/data';
 import { useUI, type Tab } from '@/store/ui';
 
 const PAGES: Record<Tab, () => React.ReactNode> = {
   today: TodayPage,
-  tasks: TasksPage,
-  reminders: RemindersPage,
+  plan: PlanPage,
+  grow: GrowPage,
   focus: FocusPage,
-  settings: SettingsPage,
+  me: MePage,
 };
 
 export function App() {
@@ -27,9 +31,16 @@ export function App() {
   const tab = useUI((s) => s.tab);
   const Page = PAGES[tab];
 
+  useEffect(() => {
+    enforceHardMode();
+    const onVisible = () => document.visibilityState === 'visible' && enforceHardMode();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   return (
     <>
-      <main className="mx-auto max-w-[560px] px-5" style={{ paddingBottom: 'calc(6rem + var(--safe-bottom))' }}>
+      <main key={tab} className="mx-auto max-w-[560px] animate-[page-in_280ms_ease-out] px-4" style={{ paddingBottom: 'calc(8rem + var(--safe-bottom))' }}>
         <Page />
       </main>
       <Nav />
@@ -38,6 +49,8 @@ export function App() {
       <ReminderSheet />
       <PatternSheet />
       <RoutineSheet />
+      <ExploreSheet />
+      <ResetSetup />
       <Player />
       <Toasts />
     </>

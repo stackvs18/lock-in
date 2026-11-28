@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { PageHeader } from '@/components/Nav';
-import { Button, Field, Meter, Segmented, SectionHead, Stepper, TextButton, TextTabs, Toggle } from '@/components/ui/kit';
+import { Button, Card, Field, Ring, Segmented, SectionHead, Stepper, TextButton, TextTabs, Toggle } from '@/components/ui/kit';
 import { useNow } from '@/hooks';
 import { cn } from '@/lib/cn';
 import { dateKey, formatCountdown, formatDuration } from '@/lib/time';
@@ -45,8 +45,9 @@ function Timer() {
   const days = useData((d) => d.days);
   const log = dayLog({ days }, dateKey(now));
   const running = focus.endsAt != null;
-  const left = running ? Math.max(0, (focus.endsAt! - now) / 1000) : focus.remaining;
   const length = settings.focus[focus.phase] * 60;
+  // The ticking `now` can be up to a tick old; read the real clock so Start doesn't flash 25:01.
+  const left = running ? Math.min(length, Math.max(0, (focus.endsAt! - Math.max(now, Date.now())) / 1000)) : focus.remaining;
   const { longEvery } = settings.focus;
 
   useEffect(() => {
@@ -56,17 +57,23 @@ function Timer() {
 
   return (
     <div className="grid gap-10">
-      <section>
+      <section className="glass rounded-[32px] p-5">
         <div className="flex items-center justify-between">
           <span className="label">{focus.phase === 'focus' ? `Session ${(focus.round % longEvery) + 1} of ${longEvery}` : focus.phase === 'short' ? 'Short break' : 'Long break'}</span>
           <div className="flex gap-1.5" aria-label={`${focus.round % longEvery} of ${longEvery} done this round`}>
             {Array.from({ length: longEvery }, (_, i) => (
-              <span key={i} className={cn('size-2 rounded-full border border-fg', i < focus.round % longEvery || (focus.phase === 'long' && i < longEvery) ? 'bg-fg' : '')} />
+              <span key={i} className={cn('size-2.5 rounded-full bg-line-strong', i < focus.round % longEvery || (focus.phase === 'long' && i < longEvery) ? 'bg-fg' : '')} />
             ))}
           </div>
         </div>
-        <div className="display mt-4 text-center text-[96px] leading-none tabular-nums">{formatCountdown(left)}</div>
-        <Meter value={1 - left / length} className="mt-6" />
+        <div className="mt-5 flex justify-center">
+          <Ring value={1 - left / length} size={252} stroke={10}>
+            <div className="text-center">
+              <div className="display text-[64px] leading-none tabular-nums">{formatCountdown(left)}</div>
+              <div className="mt-2 text-[13px] text-muted">{running ? 'Locked in' : left < length ? 'Paused' : 'Ready'}</div>
+            </div>
+          </Ring>
+        </div>
         <div className="mt-6 grid grid-cols-[1fr_auto_auto] gap-3">
           <Button
             onClick={() => {
@@ -77,15 +84,15 @@ function Timer() {
           >
             {running ? 'Pause' : left < length ? 'Resume' : 'Start'}
           </Button>
-          <Button variant="outline" onClick={resetFocus} disabled={!running && left >= length}>
+          <Button variant="glass" onClick={resetFocus} disabled={!running && left >= length}>
             Reset
           </Button>
-          <Button variant="outline" onClick={() => finishFocusPhase(true)}>
+          <Button variant="glass" onClick={() => finishFocusPhase(true)}>
             Skip
           </Button>
         </div>
         <TextTabs label="Phase" className="mt-6 justify-center" value={focus.phase} options={PHASES} onChange={setFocusPhase} />
-        <p className="mt-4 text-center font-mono text-[11px] text-muted">
+        <p className="mt-4 text-center text-[12px] text-muted">
           {log.focusSessions ? `Today: ${log.focusSessions} session${log.focusSessions === 1 ? '' : 's'} · ${formatDuration(log.focusMinutes)} focused` : 'No focus sessions yet today'}
         </p>
       </section>
@@ -117,7 +124,7 @@ function Timer() {
             onChange={(alert) => updateFocusSettings({ alert })}
           />
         </Field>
-        <div className="flex items-center justify-between gap-4">
+        <div className="glass flex items-center justify-between gap-4 rounded-[22px] px-4 py-3.5">
           <span>
             <span className="block">Start the next one by itself</span>
             <span className="block text-[13px] text-muted">Break starts when focus ends, and the other way round</span>
@@ -133,12 +140,13 @@ function BreatheList() {
   const patterns = useData((d) => d.patterns);
   return (
     <section>
+      <Card>
       {patterns.map((p) => (
         <div key={p.id} className="flex items-center gap-3 border-b border-line">
           <button type="button" onClick={() => useUI.setState({ player: { type: 'breathe', id: p.id } })} className="flex min-w-0 flex-1 items-center gap-4 py-4 text-left">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{p.name}</span>
-              <span className="mt-0.5 block font-mono text-[11px] text-muted">{[p.inhale, p.hold, p.exhale, p.rest].join(' · ')}</span>
+              <span className="mt-0.5 block text-[12px] text-muted tabular-nums">{[p.inhale, p.hold, p.exhale, p.rest].join(' · ')}</span>
               {p.note && <span className="mt-1 block text-[13px] text-muted">{p.note}</span>}
             </span>
             <ArrowRight className="size-4 shrink-0 text-faint" />
@@ -146,8 +154,9 @@ function BreatheList() {
           {!p.builtIn && <TextButton onClick={() => useUI.setState({ pattern: p.id })}>Edit</TextButton>}
         </div>
       ))}
-      <p className="mt-3 font-mono text-[11px] text-faint">Seconds: in · hold · out · hold</p>
-      <Button variant="outline" className="mt-6 w-full" onClick={() => useUI.setState({ pattern: 'new' })}>
+      </Card>
+      <p className="mt-3 px-1 text-[12px] text-faint">Seconds: in · hold · out · hold</p>
+      <Button variant="glass" className="mt-6 w-full" onClick={() => useUI.setState({ pattern: 'new' })}>
         + New breathing pattern
       </Button>
     </section>
@@ -158,6 +167,7 @@ function RoutineList() {
   const routines = useData((d) => d.routines);
   return (
     <section>
+      <Card>
       {routines.map((r) => {
         const seconds = r.steps.reduce((s, x) => s + x.seconds, 0);
         return (
@@ -165,7 +175,7 @@ function RoutineList() {
             <button type="button" onClick={() => useUI.setState({ player: { type: 'routine', id: r.id } })} className="flex min-w-0 flex-1 items-center gap-4 py-4 text-left">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{r.name}</span>
-                <span className="mt-0.5 block font-mono text-[11px] text-muted">
+                <span className="mt-0.5 block text-[12px] text-muted">
                   {r.kind === 'eyes' ? 'Eyes' : r.kind === 'stretch' ? 'Stretch' : 'Custom'} · {r.steps.length} step{r.steps.length === 1 ? '' : 's'} · {formatCountdown(seconds)}
                 </span>
                 {r.note && <span className="mt-1 block text-[13px] text-muted">{r.note}</span>}
@@ -176,7 +186,8 @@ function RoutineList() {
           </div>
         );
       })}
-      <Button variant="outline" className="mt-6 w-full" onClick={() => useUI.setState({ routine: 'new' })}>
+      </Card>
+      <Button variant="glass" className="mt-6 w-full" onClick={() => useUI.setState({ routine: 'new' })}>
         + New exercise routine
       </Button>
     </section>

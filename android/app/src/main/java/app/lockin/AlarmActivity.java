@@ -183,7 +183,9 @@ public class AlarmActivity extends Activity {
         b.setTextColor(solid ? Color.BLACK : Color.WHITE);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(solid ? Color.WHITE : Color.BLACK);
-        bg.setStroke(dp(1), solid ? Color.WHITE : 0x59FFFFFF);
+        bg.setStroke(dp(1), solid ? Color.WHITE : 0x33FFFFFF);
+        bg.setCornerRadius(dp(30));
+        if (!solid) bg.setColor(0x1AFFFFFF);
         b.setBackground(bg);
         b.setClickable(true);
         b.setFocusable(true);

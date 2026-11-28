@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { BreathPattern, Data, DateKey, DayLog, FocusPhase, Habit, Reminder, Routine, Settings, Task } from '@/types';
+import type { BreathPattern, Data, DateKey, DayLog, FocusPhase, Habit, JournalEntry, Pillar, Reminder, ResetAnswers, Routine, Settings, Task, Tracker } from '@/types';
 import { BUILT_IN_PATTERNS, BUILT_IN_ROUTINES, DEFAULT_SETTINGS, REMINDER_PRESETS, STARTER_REMINDERS, newId, type ReminderDraft } from '@/lib/presets';
+import { STARTER_TRACKERS } from '@/lib/catalog';
+import { firstMissedDay } from '@/lib/reset';
 import { completeTask } from '@/lib/tasks';
 import { dateKey } from '@/lib/time';
 import { toast } from '@/store/toasts';
@@ -22,6 +24,14 @@ function fresh(): Data {
     settings: DEFAULT_SETTINGS,
     days: {},
     focus: { phase: 'focus', endsAt: null, remaining: DEFAULT_SETTINGS.focus.focus * 60, round: 0 },
+    vices: [],
+    challenges: [],
+    quests: [],
+    bucket: [],
+    journal: {},
+    trackers: STARTER_TRACKERS.map((t, i) => ({ ...t, id: newId(), createdAt: now + i })),
+    reset: null,
+    name: '',
   };
 }
 
@@ -229,8 +239,8 @@ export function applyNativeEvents(events: { key: string; action: string; at: num
 }
 
 export function exportData(): string {
-  const { version, tasks, reminders, habits, patterns, routines, settings, days } = get();
-  return JSON.stringify({ app: 'lock-in', version, tasks, reminders, habits, patterns: patterns.filter((p) => !p.builtIn), routines: routines.filter((r) => !r.builtIn), settings, days });
+  const { focus: _focus, patterns, routines, ...rest } = get();
+  return JSON.stringify({ app: 'lock-in', ...rest, patterns: patterns.filter((p) => !p.builtIn), routines: routines.filter((r) => !r.builtIn) });
 }
 
 export function importData(text: string) {
@@ -248,9 +258,131 @@ export function importData(text: string) {
     routines: [...BUILT_IN_ROUTINES, ...(parsed.routines ?? []).filter((r) => !r.builtIn)],
     settings: { ...base.settings, ...parsed.settings, focus: { ...base.settings.focus, ...parsed.settings?.focus } },
     days: parsed.days ?? {},
+    vices: parsed.vices ?? [],
+    challenges: parsed.challenges ?? [],
+    quests: parsed.quests ?? [],
+    bucket: parsed.bucket ?? [],
+    journal: parsed.journal ?? {},
+    trackers: parsed.trackers ?? base.trackers,
+    reset: parsed.reset ?? null,
+    name: parsed.name ?? '',
   });
 }
 
 export function startOver() {
   set(fresh());
 }
+
+// ---------- habits & hobbies: area and weekly target ----------
+
+export function addHabitFrom(item: { title: string; pillar: Pillar; perWeek?: number; days?: number[] }) {
+  const habit: Habit = { id: newId(), title: item.title, days: item.days ?? [0, 1, 2, 3, 4, 5, 6], pillar: item.pillar, perWeek: item.perWeek, createdAt: Date.now() };
+  set((d) => ({ habits: [...d.habits, habit] }));
+}
+
+// ---------- quit (vices) ----------
+
+export function addVice(title: string, pillar: Pillar = 'soul') {
+  set((d) => ({ vices: [...d.vices, { id: newId(), title, pillar, since: Date.now(), best: 0, slips: [], createdAt: Date.now() }] }));
+}
+
+/** Gave in: the clean run starts again, the best run is kept. */
+export function slipVice(id: string) {
+  const before = get();
+  set((d) => ({
+    vices: d.vices.map((v) => {
+      if (v.id !== id) return v;
+      const run = Math.floor((Date.now() - v.since) / 86_400_000);
+      return { ...v, best: Math.max(v.best, run), since: Date.now(), slips: [...v.slips, Date.now()] };
+    }),
+  }));
+  toast({ title: 'Counter reset', body: 'Day 1 again. You’ve got this.', action: { label: 'Undo', run: () => set(before) } });
+}
+
+export const renameVice = (id: string, title: string) => set((d) => ({ vices: d.vices.map((v) => (v.id === id ? { ...v, title } : v)) }));
+export const deleteVice = (id: string) => withUndo('Removed', () => set((d) => ({ vices: d.vices.filter((v) => v.id !== id) })));
+
+// ---------- challenges ----------
+
+export function addChallenge(c: { title: string; note?: string; pillar: Pillar; length: number }) {
+  set((d) => ({ challenges: [...d.challenges, { id: newId(), title: c.title, note: c.note ?? '', pillar: c.pillar, length: c.length, start: dateKey(), done: [], createdAt: Date.now() }] }));
+}
+
+export function toggleChallengeDay(id: string, day: DateKey = dateKey()) {
+  set((d) => ({ challenges: d.challenges.map((c) => (c.id === id ? { ...c, done: c.done.includes(day) ? c.done.filter((x) => x !== day) : [...c.done, day] } : c)) }));
+}
+
+export const restartChallenge = (id: string) => set((d) => ({ challenges: d.challenges.map((c) => (c.id === id ? { ...c, start: dateKey(), done: [] } : c)) }));
+export const deleteChallenge = (id: string) => withUndo('Challenge removed', () => set((d) => ({ challenges: d.challenges.filter((c) => c.id !== id) })));
+
+// ---------- side quests ----------
+
+export function addQuest(q: { title: string; note?: string; pillar: Pillar; xp?: number }) {
+  set((d) => ({ quests: [...d.quests, { id: newId(), title: q.title, note: q.note ?? '', pillar: q.pillar, xp: q.xp ?? 50, done: false, doneAt: null, createdAt: Date.now() }] }));
+}
+
+export const toggleQuest = (id: string) =>
+  set((d) => ({ quests: d.quests.map((q) => (q.id === id ? { ...q, done: !q.done, doneAt: q.done ? null : Date.now() } : q)) }));
+export const deleteQuest = (id: string) => withUndo('Quest removed', () => set((d) => ({ quests: d.quests.filter((q) => q.id !== id) })));
+
+// ---------- bucket list ----------
+
+export const addBucket = (title: string) => set((d) => ({ bucket: [...d.bucket, { id: newId(), title, done: false, doneAt: null, createdAt: Date.now() }] }));
+export const toggleBucket = (id: string) =>
+  set((d) => ({ bucket: d.bucket.map((b) => (b.id === id ? { ...b, done: !b.done, doneAt: b.done ? null : Date.now() } : b)) }));
+export const deleteBucket = (id: string) => withUndo('Removed', () => set((d) => ({ bucket: d.bucket.filter((b) => b.id !== id) })));
+
+// ---------- journal ----------
+
+export function updateJournal(day: DateKey, patch: Partial<JournalEntry>) {
+  set((d) => {
+    const current: JournalEntry = d.journal[day] ?? { mood: null, gratitude: ['', '', ''], text: '', updatedAt: 0 };
+    return { journal: { ...d.journal, [day]: { ...current, ...patch, updatedAt: Date.now() } } };
+  });
+}
+
+// ---------- trackers ----------
+
+export function addTracker(t: Omit<Tracker, 'id' | 'createdAt'>) {
+  set((d) => ({ trackers: [...d.trackers, { ...t, id: newId(), createdAt: Date.now() }] }));
+}
+
+export const updateTracker = (id: string, patch: Partial<Tracker>) => set((d) => ({ trackers: d.trackers.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+export const deleteTracker = (id: string) => withUndo('Tracker removed', () => set((d) => ({ trackers: d.trackers.filter((t) => t.id !== id) })));
+
+export function logMetric(id: string, value: number | null, day: DateKey = dateKey()) {
+  updateDay(day, (l) => {
+    const metrics = { ...l.metrics };
+    if (value == null || Number.isNaN(value)) delete metrics[id];
+    else metrics[id] = value;
+    return { ...l, metrics };
+  });
+}
+
+// ---------- 66-day reset ----------
+
+export function startReset(answers: ResetAnswers, hard: boolean) {
+  set({ reset: { answers, start: dateKey(), hard, restarts: 0 } });
+}
+
+export const endReset = () => withUndo('Reset program ended', () => set({ reset: null }));
+
+export function toggleResetQuest(questId: string, day: DateKey = dateKey()) {
+  updateDay(day, (l) => {
+    const done = l.reset ?? [];
+    return { ...l, reset: done.includes(questId) ? done.filter((x) => x !== questId) : [...done, questId] };
+  });
+}
+
+/** Hard mode: a missed day sends you back to day 1. Run when the app opens. */
+export function enforceHardMode() {
+  const d = get();
+  if (!d.reset?.hard) return;
+  const today = dateKey();
+  const missed = firstMissedDay(d.reset, today, (day) => ({ log: d.days[day], journal: d.journal[day], reminders: d.reminders }));
+  if (missed == null) return;
+  set({ reset: { ...d.reset, start: today, restarts: d.reset.restarts + 1 } });
+  toast({ title: `Hard mode: day ${missed} was missed`, body: 'Back to day 1. Lock in.', duration: 8000 });
+}
+
+export const setName = (name: string) => set({ name });

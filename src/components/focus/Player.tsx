@@ -132,7 +132,7 @@ function BreathePlayer({ pattern, presetMinutes, close }: { pattern: BreathPatte
           <div className="pt-6">
             <h2 className="display text-[44px]">{pattern.name}</h2>
             {pattern.note && <p className="mt-3 text-muted">{pattern.note}</p>}
-            <p className="mt-6 font-mono text-[12px] text-muted">
+            <p className="mt-6 text-[13px] text-muted">
               {phases.map((p) => `${PHASE_SHORT[p.kind]} ${p.seconds}s`).join(' · ')}
             </p>
           </div>
@@ -149,14 +149,14 @@ function BreathePlayer({ pattern, presetMinutes, close }: { pattern: BreathPatte
       {stage === 'running' && (
         <div className="flex flex-1 flex-col items-center justify-between px-5 pb-6">
           <div />
-          <div className="relative grid size-[min(78vw,320px)] place-items-center rounded-full border border-line-strong">
+          <div className="glass relative grid size-[min(78vw,320px)] place-items-center rounded-full">
             <div className="absolute inset-0 rounded-full bg-fg" style={{ transform: `scale(${scale})` }} />
-            <span className="relative font-mono text-[28px] text-white tabular-nums mix-blend-difference">{Math.max(1, Math.ceil(phase.seconds - t))}</span>
+            <span className="relative text-[32px] font-semibold text-white tabular-nums mix-blend-difference">{Math.max(1, Math.ceil(phase.seconds - t))}</span>
           </div>
           <div className="grid w-full gap-6 text-center">
             <p className="display text-[36px]">{paused ? 'Paused' : PHASE_LABEL[phase.kind]}</p>
             <Meter value={elapsed / totalSeconds} />
-            <div className="flex items-center justify-between font-mono text-[12px] text-muted">
+            <div className="flex items-center justify-between text-[13px] text-muted">
               <span>{formatCountdown(totalSeconds - elapsed)} left</span>
               <div className="flex gap-6">
                 <TextButton className="text-fg" onClick={() => setPaused(!paused)}>
@@ -234,7 +234,7 @@ function RoutinePlayer({ routine, close }: { routine: Routine; close: () => void
         <div className={cn('relative my-4 grid flex-1 place-items-center overflow-hidden', paused && 'paused-anim')}>
           {showGuide ? (
             <div className="relative size-[280px]">
-              <div className="absolute inset-0 border border-line" />
+              <div className="glass absolute inset-0 rounded-[40px]" />
               <div className={cn('absolute top-1/2 left-1/2 -mt-3 -ml-3 size-6 rounded-full bg-fg', `eye-dot-${motion}`)} />
             </div>
           ) : (
@@ -246,7 +246,7 @@ function RoutinePlayer({ routine, close }: { routine: Routine; close: () => void
           <span className="label">{step ? 'Now' : 'Get ready'}</span>
           <h2 className="display text-[34px]">{step ? step.title : steps[0]?.title}</h2>
           <p className="min-h-12 text-muted">{step ? step.detail : 'Starting in a moment.'}</p>
-          <div className="mt-2 flex items-center justify-between font-mono text-[12px]">
+          <div className="mt-2 flex items-center justify-between text-[13px] font-medium">
             <span className="tabular-nums">{formatCountdown(length - elapsed)}</span>
             {next && step && <span className="truncate text-faint">Next: {next.title}</span>}
           </div>

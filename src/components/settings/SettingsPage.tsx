@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { PageHeader } from '@/components/Nav';
-import { Button, Chips, ConfirmButton, Field, Segmented, SectionHead, TextButton, Toggle } from '@/components/ui/kit';
+import { Button, Card, Chips, ConfirmButton, Field, Segmented, SectionHead, TextButton, Toggle } from '@/components/ui/kit';
 import { cn } from '@/lib/cn';
 import { checkForUpdate, useUpdate } from '@/lib/update';
 import { LockIn, type SettingsPage as NativePage } from '@/native/lockin';
@@ -8,12 +7,11 @@ import { refreshStatus, requestNotifications, useNative } from '@/native/bridge'
 import { exportData, importData, startOver, updateSettings, useData } from '@/store/data';
 import { toast } from '@/store/toasts';
 
-export function SettingsPage() {
+export function SettingsPanel() {
   const settings = useData((d) => d.settings);
 
   return (
-    <div className="grid gap-12">
-      <PageHeader label="Lock In" title="Settings" />
+    <div className="grid gap-10">
       <Ringing />
 
       <section className="grid gap-6">
@@ -77,7 +75,7 @@ export function SettingsPage() {
 
 function Row({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="glass flex items-center justify-between gap-4 rounded-[22px] px-4 py-3.5">
       <span className="min-w-0">
         <span className="block">{title}</span>
         {sub && <span className="block text-[13px] text-muted">{sub}</span>}
@@ -133,29 +131,31 @@ function Ringing() {
   return (
     <section className="grid gap-2">
       <SectionHead title="Ringing">
-        <span className={cn('font-mono text-[11px] uppercase', problems ? 'text-fg' : 'text-muted')}>{problems ? `${problems} to fix` : 'All set'}</span>
+        <span className={cn('text-[12px] font-semibold', problems ? 'text-fg' : 'text-muted')}>{problems ? `${problems} to fix` : 'All set'}</span>
       </SectionHead>
+      <Card>
       {items.map((i) => (
-        <div key={i.title} className="flex items-center gap-4 border-b border-line py-3">
-          <span className={cn('size-2 shrink-0 rounded-full', i.ok ? 'bg-fg' : 'border border-fg')} />
+        <div key={i.title} className="flex items-center gap-4 border-b border-line py-3.5">
+          <span className={cn('size-2 shrink-0 rounded-full', i.ok ? 'bg-fg' : 'bg-line-strong')} />
           <span className="min-w-0 flex-1">
             <span className="block">{i.title}</span>
             {!i.ok && <span className="block text-[13px] leading-snug text-muted">{i.why}</span>}
           </span>
-          {i.ok ? <span className="font-mono text-[11px] text-muted uppercase">On</span> : <TextButton className="text-fg underline underline-offset-4" onClick={i.fix}>Fix</TextButton>}
+          {i.ok ? <span className="text-[12px] font-semibold text-muted">On</span> : <TextButton className="bg-fg text-bg hover:text-bg" onClick={i.fix}>Fix</TextButton>}
         </div>
       ))}
+      </Card>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Button variant="outline" onClick={() => open('channel:alarm')}>
+        <Button variant="glass" onClick={() => open('channel:alarm')}>
           Alarm sound
         </Button>
-        <Button variant="outline" onClick={() => open('channel:reminder')}>
+        <Button variant="glass" onClick={() => open('channel:reminder')}>
           Notification sound
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Button
-          variant="outline"
+          variant="glass"
           onClick={() =>
             LockIn.test({ key: 'test:alarm', title: 'Test alarm', note: 'This is how an alarm looks and sounds.', mode: 'alarm', snooze: 5, route: 'today', label: 'Test', ringFor: useData.getState().settings.ringFor })
           }
@@ -163,7 +163,7 @@ function Ringing() {
           Test alarm
         </Button>
         <Button
-          variant="outline"
+          variant="glass"
           onClick={() => LockIn.test({ key: 'test:notification', title: 'Test notification', note: 'This is how a reminder looks.', mode: 'notification', snooze: 5, route: 'today', label: 'Test', ringFor: 0 })}
         >
           Test notification
@@ -197,19 +197,19 @@ function Backup() {
       <SectionHead title="Backup" />
       <p className="text-[14px] text-muted">Everything stays on this phone. Copy a backup now and then, or before you switch phones.</p>
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" onClick={copy}>
+        <Button variant="glass" onClick={copy}>
           Copy backup
         </Button>
-        <Button variant="outline" onClick={() => setRestoring(!restoring)}>
+        <Button variant="glass" onClick={() => setRestoring(!restoring)}>
           Restore
         </Button>
       </div>
       {restoring && (
         <div className="grid gap-3">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder="Paste a backup here" className="w-full resize-none border border-line-strong bg-transparent p-3 font-mono text-[12px] outline-none focus:border-fg" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder="Paste a backup here" className="glass w-full resize-none rounded-2xl p-4 font-mono text-[12px] outline-none" />
           <ConfirmButton
             confirmLabel="Replaces everything. Tap again"
-            className="justify-self-start border border-line-strong"
+            className="glass justify-self-start"
             onConfirm={() => {
               try {
                 importData(text);
@@ -251,18 +251,18 @@ function About() {
   return (
     <section className="grid gap-4">
       <SectionHead title="About" />
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <span>Lock In {__APP_VERSION__}</span>
-        <a href={releases} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-muted uppercase underline underline-offset-4">
+        <a href={releases} target="_blank" rel="noreferrer" className="press glass rounded-full px-4 py-2 text-[13px] font-semibold">
           Releases
         </a>
       </div>
       {update ? (
-        <a href={update.url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center bg-fg font-mono text-[12px] text-bg uppercase">
+        <a href={update.url} target="_blank" rel="noreferrer" className="press inline-flex h-12 items-center justify-center rounded-full bg-fg text-[15px] font-semibold text-bg">
           Download {update.version}
         </a>
       ) : (
-        <Button variant="outline" onClick={run} disabled={check === 'checking'}>
+        <Button variant="glass" onClick={run} disabled={check === 'checking'}>
           {check === 'checking' ? 'Checking…' : check === 'latest' ? 'You have the latest' : check === 'error' ? 'Couldn’t check. Try again' : 'Check for updates'}
         </Button>
       )}

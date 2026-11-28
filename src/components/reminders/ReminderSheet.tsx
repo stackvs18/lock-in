@@ -106,7 +106,7 @@ function ReminderForm({ r, close }: { r: Reminder; close: () => void }) {
 
       <Field label={today.length ? `Today · ${today.length} time${today.length === 1 ? '' : 's'}` : 'Today'} hint={next ? `Next: ${formatTime(next, clock)}${r.enabled ? '' : ' once you turn it on'}` : 'It won’t ring. Pick at least one day and time.'}>
         {today.length > 0 ? (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[12px] tabular-nums">
+          <div className="flex flex-wrap gap-1.5 text-[12px] font-medium tabular-nums">
             {today.map((t) => (
               <span key={t} className={cn(t <= now ? 'text-faint line-through' : 'text-fg')}>
                 {formatTime(t, clock)}
@@ -182,7 +182,7 @@ function TimesEditor({ s, onChange, clock }: { s: Extract<Schedule, { type: 'tim
     <Field label={`Times · ${s.times.length}`}>
       <div className="flex flex-wrap gap-2">
         {sorted.map((t) => (
-          <span key={t} className="inline-flex h-9 items-center gap-1 border border-fg pr-1 pl-3 font-mono text-[12px]">
+          <span key={t} className="inline-flex h-10 items-center gap-1 rounded-full bg-fg pr-1 pl-4 text-[13px] font-semibold text-bg">
             {formatClock(t, clock)}
             <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange({ ...s, times: s.times.filter((x) => x !== t) })} className="grid size-7 place-items-center text-muted">
               <X className="size-3.5" />
@@ -204,7 +204,7 @@ function TimesEditor({ s, onChange, clock }: { s: Extract<Schedule, { type: 'tim
         </TextButton>
       </div>
       {fill ? (
-        <div className="grid gap-3 border border-line-strong p-3">
+        <div className="glass grid gap-3 rounded-[24px] p-4">
           <span className="label">Fill evenly</span>
           <div className="flex items-center gap-3">
             <input type="time" value={fill.from} onChange={(e) => e.target.value && setFill({ ...fill, from: e.target.value })} className={fieldClass} aria-label="First time" />
@@ -212,7 +212,7 @@ function TimesEditor({ s, onChange, clock }: { s: Extract<Schedule, { type: 'tim
             <input type="time" value={fill.to} onChange={(e) => e.target.value && setFill({ ...fill, to: e.target.value })} className={fieldClass} aria-label="Last time" />
           </div>
           <Stepper label="gap" value={fill.step} min={15} max={720} step={15} onChange={(step) => setFill({ ...fill, step })} format={(v) => `every ${formatDuration(v)}`} />
-          <p className="font-mono text-[11px] text-muted">{spacedTimes(fill.from, fill.to, fill.step).map((t) => formatClock(t, clock)).join(', ')}</p>
+          <p className="px-1 text-[12px] text-muted">{spacedTimes(fill.from, fill.to, fill.step).map((t) => formatClock(t, clock)).join(', ')}</p>
           <div className="flex gap-3">
             <Button
               className="flex-1"
