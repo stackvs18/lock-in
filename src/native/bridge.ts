@@ -139,8 +139,10 @@ export function startBridge() {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeTopLayer();
     });
-    // In the browser, ?route=focus or ?route=breathe:box opens that page (handy for previews).
-    openRoute(new URLSearchParams(location.search).get('route'));
+    // In the browser, ?route=focus, ?route=breathe:box or ?route=sheet:reminder opens that page (handy for previews).
+    const route = new URLSearchParams(location.search).get('route');
+    if (route === 'sheet:reminder') useUI.setState({ tab: 'reminders', reminder: useData.getState().reminders[0]?.id ?? 'new' });
+    else openRoute(route);
     return;
   }
 
@@ -154,4 +156,15 @@ export function startBridge() {
   LockIn.takeRoute()
     .then(({ route }) => openRoute(route))
     .catch(() => {});
+
+  // First launch: ask for notifications straight away, since nothing can ring without them.
+  LockIn.status()
+    .then((s) => {
+      if (s.notifications || localStorage.getItem(ASKED_KEY)) return;
+      localStorage.setItem(ASKED_KEY, '1');
+      return requestNotifications();
+    })
+    .catch(() => {});
 }
+
+const ASKED_KEY = 'lockin:asked-notifications';

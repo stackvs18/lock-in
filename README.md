@@ -44,7 +44,7 @@ Needs Node 22.18+, JDK 21 and the Android SDK (Android Studio installs both).
 
 ```bash
 npm install
-npm run dev              # the app in a browser at http://127.0.0.1:5060 (alarms only ring on Android)
+npm run dev              # the app in a browser at http://127.0.0.1:5180 (alarms only ring on Android)
 npm test                 # schedule and task logic
 npm run android:sync     # build the web app and copy it into android/
 npm run android:open     # open in Android Studio, then Run
@@ -75,4 +75,4 @@ The tag build attaches `LockIn.apk` to a new GitHub Release, which is what the d
 
 ### Signing
 
-Release APKs are signed with a key kept out of the repo, passed to CI as secrets: `LOCKIN_KEYSTORE_BASE64` (the `.jks` file, base64), `LOCKIN_KEYSTORE_PASSWORD`, `LOCKIN_KEY_ALIAS`, `LOCKIN_KEY_PASSWORD`. **Back the key up.** Android only installs an update over an app signed with the same key; lose it and everyone has to uninstall (and lose their data) to update. Without the secrets, CI builds a debug APK instead.
+Release APKs are signed with a key kept out of the repo, passed to CI as secrets: `LOCKIN_KEYSTORE_BASE64` (the `.jks` file, base64), `LOCKIN_KEYSTORE_PASSWORD` and `LOCKIN_KEY_PASSWORD` (the key alias is `lockin`). **Back the key up.** Android only installs an update over an app signed with the same key; lose it and everyone has to uninstall (and lose their data) to update. Without the secrets, CI builds a debug APK instead.

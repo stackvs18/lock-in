@@ -32,7 +32,15 @@ export function RemindersPage() {
       />
 
       <PermissionCard />
-      {paused ? <PausedBanner /> : reminders.length > 0 && <PauseControl />}
+      {paused ? (
+        <PausedBanner />
+      ) : (
+        reminders.length > 0 && (
+          <div className="-mb-4 flex justify-start">
+            <PauseControl />
+          </div>
+        )
+      )}
 
       <section>
         {reminders.length === 0 && <Empty>No reminders yet. Start from one below, then change anything.</Empty>}

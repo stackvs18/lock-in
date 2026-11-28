@@ -58,6 +58,7 @@ function Frame({ label, close, children }: { label: ReactNode; close: () => void
 
 type Phase = { kind: 'in' | 'hold' | 'out' | 'rest'; seconds: number };
 const PHASE_LABEL = { in: 'Breathe in', hold: 'Hold', out: 'Breathe out', rest: 'Hold' };
+const PHASE_SHORT = { in: 'In', hold: 'Hold', out: 'Out', rest: 'Hold' };
 const MIN_SCALE = 0.32;
 const ease = (p: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, p)))) / 2;
 
@@ -132,7 +133,7 @@ function BreathePlayer({ pattern, presetMinutes, close }: { pattern: BreathPatte
             <h2 className="display text-[44px]">{pattern.name}</h2>
             {pattern.note && <p className="mt-3 text-muted">{pattern.note}</p>}
             <p className="mt-6 font-mono text-[12px] text-muted">
-              {phases.map((p) => `${PHASE_LABEL[p.kind].replace('Breathe ', '')} ${p.seconds}s`).join(' · ')}
+              {phases.map((p) => `${PHASE_SHORT[p.kind]} ${p.seconds}s`).join(' · ')}
             </p>
           </div>
           <div className="grid gap-5">

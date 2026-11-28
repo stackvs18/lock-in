@@ -69,9 +69,10 @@ export function PauseControl() {
     pauseReminders(until);
     setOpen(false);
   };
+  /** The next 7 AM: later today if it's still night, otherwise tomorrow. */
   const morning = () => {
-    const d = startOfDay(Date.now());
-    return d.getTime() + DAY + 7 * HOUR;
+    const today7 = startOfDay(Date.now()).getTime() + 7 * HOUR;
+    return Date.now() < today7 ? today7 : today7 + DAY;
   };
   if (!open) return <TextButton onClick={() => setOpen(true)}>Pause all</TextButton>;
   return (
