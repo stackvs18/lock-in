@@ -90,11 +90,14 @@ jobs:
           name: LockIn-${{ steps.version.outputs.name }}
           path: out/LockIn.apk
 
+      # Two names for the same file: LockIn-1.2.0.apk so a phone never opens an older download by
+      # mistake (the app's update button uses this one), and LockIn.apk for the permanent latest link.
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/LockIn.apk \
+          cp out/LockIn.apk "out/LockIn-${{ steps.version.outputs.name }}.apk"
+          gh release create "$GITHUB_REF_NAME" "out/LockIn-${{ steps.version.outputs.name }}.apk" out/LockIn.apk \
             --title "Lock In $GITHUB_REF_NAME" \
             --generate-notes

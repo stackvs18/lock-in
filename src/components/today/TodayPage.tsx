@@ -11,6 +11,7 @@ import { firesToday } from '@/lib/schedule';
 import { isDueOn, parseQuickAdd } from '@/lib/tasks';
 import { dateKey, formatDuration, formatTime, fromNow, greeting, longDate, weekdayName } from '@/lib/time';
 import { upcoming } from '@/lib/upcoming';
+import { useUpdate } from '@/lib/update';
 import { haptic } from '@/native/bridge';
 import { addTask, bumpCount, dayLog, useData } from '@/store/data';
 import { showTab, useUI } from '@/store/ui';
@@ -64,6 +65,7 @@ export function TodayPage() {
         )}
       </section>
 
+      <UpdateBanner />
       <PermissionCard />
       {paused && <PausedBanner />}
 
@@ -177,7 +179,21 @@ export function TodayPage() {
         </div>
         <TodayStats log={log} />
       </section>
+
+      <p className="font-mono text-[10px] text-faint uppercase">Lock In {__APP_VERSION__}</p>
     </div>
+  );
+}
+
+/** A newer version is on GitHub: one tap to download it. Installs over the top, data stays. */
+function UpdateBanner() {
+  const update = useUpdate();
+  if (!update) return null;
+  return (
+    <a href={update.url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 bg-fg px-4 py-3 text-bg">
+      <span className="text-[14px]">Lock In {update.version} is out</span>
+      <span className="shrink-0 font-mono text-[12px] uppercase underline underline-offset-4">Download</span>
+    </a>
   );
 }
 

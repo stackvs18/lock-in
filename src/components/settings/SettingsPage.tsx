@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/components/Nav';
 import { Button, Chips, ConfirmButton, Field, Segmented, SectionHead, TextButton, Toggle } from '@/components/ui/kit';
 import { cn } from '@/lib/cn';
+import { checkForUpdate, useUpdate } from '@/lib/update';
 import { LockIn, type SettingsPage as NativePage } from '@/native/lockin';
 import { refreshStatus, requestNotifications, useNative } from '@/native/bridge';
 import { exportData, importData, startOver, updateSettings, useData } from '@/store/data';
@@ -234,20 +235,16 @@ function Backup() {
 // ---------- about ----------
 
 function About() {
-  const [check, setCheck] = useState<{ state: 'idle' | 'checking' | 'latest' | 'error' } | { state: 'update'; version: string; url: string }>({ state: 'idle' });
+  const update = useUpdate();
+  const [check, setCheck] = useState<'idle' | 'checking' | 'latest' | 'error'>('idle');
   const releases = `https://github.com/${__APP_REPO__}/releases/latest`;
 
   const run = async () => {
-    setCheck({ state: 'checking' });
+    setCheck('checking');
     try {
-      const res = await fetch(`https://api.github.com/repos/${__APP_REPO__}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-      if (!res.ok) throw new Error(String(res.status));
-      const release = (await res.json()) as { tag_name: string; html_url: string; assets?: { name: string; browser_download_url: string }[] };
-      const latest = release.tag_name.replace(/^v/, '');
-      const apk = release.assets?.find((a) => a.name.endsWith('.apk'));
-      setCheck(newer(latest, __APP_VERSION__) ? { state: 'update', version: latest, url: apk?.browser_download_url ?? release.html_url } : { state: 'latest' });
+      setCheck((await checkForUpdate()) ? 'idle' : 'latest');
     } catch {
-      setCheck({ state: 'error' });
+      setCheck('error');
     }
   };
 
@@ -260,27 +257,16 @@ function About() {
           Releases
         </a>
       </div>
-      {check.state === 'update' ? (
-        <a href={check.url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center bg-fg font-mono text-[12px] text-bg uppercase">
-          Download {check.version}
+      {update ? (
+        <a href={update.url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center bg-fg font-mono text-[12px] text-bg uppercase">
+          Download {update.version}
         </a>
       ) : (
-        <Button variant="outline" onClick={run} disabled={check.state === 'checking'}>
-          {check.state === 'checking' ? 'Checking…' : check.state === 'latest' ? 'You have the latest' : check.state === 'error' ? 'Couldn’t check. Try again' : 'Check for updates'}
+        <Button variant="outline" onClick={run} disabled={check === 'checking'}>
+          {check === 'checking' ? 'Checking…' : check === 'latest' ? 'You have the latest' : check === 'error' ? 'Couldn’t check. Try again' : 'Check for updates'}
         </Button>
       )}
       <p className="text-[12px] leading-relaxed text-faint">Install updates over the top: your data stays. Tasks, habits and reminders never leave this phone.</p>
     </section>
   );
-}
-
-/** "1.2.0" > "1.1.9"; dev builds ("1.0.0-dev.12") count as their base version. */
-function newer(a: string, b: string): boolean {
-  const parse = (v: string) => v.split('-')[0].split('.').map((n) => Number(n) || 0);
-  const x = parse(a);
-  const y = parse(b);
-  for (let i = 0; i < 3; i++) {
-    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
-  }
-  return false;
 }
