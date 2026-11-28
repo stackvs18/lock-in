@@ -41,7 +41,9 @@ function Timer() {
   const now = useNow(250);
   const focus = useData((d) => d.focus);
   const settings = useData((d) => d.settings);
-  const log = useData((d) => dayLog(d, dateKey(now)));
+  // Select the stored days, then build the log: a selector that makes a new object every call loops forever.
+  const days = useData((d) => d.days);
+  const log = dayLog({ days }, dateKey(now));
   const running = focus.endsAt != null;
   const left = running ? Math.max(0, (focus.endsAt! - now) / 1000) : focus.remaining;
   const length = settings.focus[focus.phase] * 60;

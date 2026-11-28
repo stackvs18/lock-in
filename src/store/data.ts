@@ -52,7 +52,7 @@ function updateDay(day: DateKey, fn: (log: DayLog) => DayLog) {
   set((d) => ({ days: { ...d.days, [day]: fn({ ...emptyDay(), ...d.days[day] }) } }));
 }
 
-export const dayLog = (d: Data, day: DateKey): DayLog => ({ ...emptyDay(), ...d.days[day] });
+export const dayLog = (d: Pick<Data, 'days'>, day: DateKey): DayLog => ({ ...emptyDay(), ...d.days[day] });
 
 /** Snapshot now, offer to put it back. */
 function withUndo(title: string, change: () => void) {

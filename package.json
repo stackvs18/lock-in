@@ -1,6 +1,6 @@
 {
   "name": "lock-in",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "A minimal, monochrome Android app for tasks, habits, reminders that ring like alarms, focus sessions and breathing and eye exercises.",

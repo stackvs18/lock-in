@@ -1,8 +1,8 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { LockIn, isNative, type NativeOneOff, type NativeStatus, type SyncPayload } from '@/native/lockin';
 import { KIND_LABELS, routeFor } from '@/lib/presets';
-import { at } from '@/lib/time';
-import { applyNativeEvents, useData } from '@/store/data';
+import { at, dateKey } from '@/lib/time';
+import { addHabit, addTask, applyNativeEvents, useData } from '@/store/data';
 import { closeTopLayer, openRoute, showTab, useUI } from '@/store/ui';
 import { create } from 'zustand';
 import type { Data } from '@/types';
@@ -140,9 +140,7 @@ export function startBridge() {
       if (e.key === 'Escape') closeTopLayer();
     });
     // In the browser, ?route=focus, ?route=breathe:box or ?route=sheet:reminder opens that page (handy for previews).
-    const route = new URLSearchParams(location.search).get('route');
-    if (route === 'sheet:reminder') useUI.setState({ tab: 'reminders', reminder: useData.getState().reminders[0]?.id ?? 'new' });
-    else openRoute(route);
+    previewRoute(new URLSearchParams(location.search).get('route'));
     return;
   }
 
@@ -168,3 +166,33 @@ export function startBridge() {
 }
 
 const ASKED_KEY = 'lockin:asked-notifications';
+
+/** Browser only: open screens that normally take a few taps, so each can be checked directly. */
+function previewRoute(route: string | null) {
+  const d = useData.getState();
+  switch (route) {
+    case 'sheet:reminder':
+      return useUI.setState({ tab: 'reminders', reminder: d.reminders[0]?.id ?? 'new' });
+    case 'sheet:new-reminder':
+      return useUI.setState({ tab: 'reminders', reminder: 'new' });
+    case 'sheet:task':
+      return useUI.setState({ tab: 'tasks', task: d.tasks[0]?.id ?? addTask({ title: 'Preview task', date: dateKey(), time: '17:00', alert: 'alarm', repeat: 'daily' }) });
+    case 'sheet:habit':
+      if (!d.habits.length) addHabit('Read 20 pages');
+      return useUI.setState({ tab: 'tasks', tasksTab: 'habits', habit: useData.getState().habits[0].id });
+    case 'sheet:pattern':
+      return useUI.setState({ tab: 'focus', focusTab: 'breathe', pattern: 'new' });
+    case 'sheet:routine':
+      return useUI.setState({ tab: 'focus', focusTab: 'routines', routine: 'eye-reset' });
+    case 'tasks:habits':
+      return useUI.setState({ tab: 'tasks', tasksTab: 'habits' });
+    case 'focus:breathe':
+      return useUI.setState({ tab: 'focus', focusTab: 'breathe' });
+    case 'focus:routines':
+      return useUI.setState({ tab: 'focus', focusTab: 'routines' });
+    case 'breathe:running':
+      return useUI.setState({ player: { type: 'breathe', id: 'box', minutes: 1 } });
+    default:
+      return openRoute(route);
+  }
+}
