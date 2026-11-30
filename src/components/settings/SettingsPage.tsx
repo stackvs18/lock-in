@@ -264,7 +264,7 @@ function About() {
           : result === 'needs-release'
             ? 'A bigger update is coming that needs a new APK. It isn’t released yet.'
             : result === 'error'
-              ? 'Couldn’t update. Check your connection and try again.'
+              ? `Couldn’t update: ${ota.state === 'error' ? ota.message : 'the download didn’t finish'}. Try again in a minute.`
               : result === 'latest'
                 ? 'You’re on the latest version.'
                 : ota.state === 'ready'

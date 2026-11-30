@@ -60,10 +60,12 @@ jobs:
         run: |
           mkdir -p site/ota
           (cd dist && zip -qr "../site/ota/bundle-${{ steps.version.outputs.code }}.zip" .)
+          # The updater refuses a bundle without its SHA-256.
+          CHECKSUM=$(sha256sum "site/ota/bundle-${{ steps.version.outputs.code }}.zip" | cut -d' ' -f1)
           NATIVE_API=$(grep -oP 'export const NATIVE_API = \K[0-9]+' src/native/ota.ts)
           OWNER="${GITHUB_REPOSITORY%%/*}"; REPO="${GITHUB_REPOSITORY#*/}"
           cat > site/ota/latest.json <<EOF
-          {"build": ${{ steps.version.outputs.code }}, "version": "${{ steps.version.outputs.name }}", "nativeApi": ${NATIVE_API}, "url": "https://${OWNER}.github.io/${REPO}/ota/bundle-${{ steps.version.outputs.code }}.zip"}
+          {"build": ${{ steps.version.outputs.code }}, "version": "${{ steps.version.outputs.name }}", "nativeApi": ${NATIVE_API}, "checksum": "${CHECKSUM}", "url": "https://${OWNER}.github.io/${REPO}/ota/bundle-${{ steps.version.outputs.code }}.zip"}
           EOF
           echo '<!doctype html><meta charset="utf-8"><title>Lock In updates</title><p>Over-the-air updates for the Lock In app.</p>' > site/index.html
           cat site/ota/latest.json

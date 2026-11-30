@@ -23,10 +23,13 @@ interface Manifest {
   version: string;
   url: string;
   nativeApi: number;
+  /** SHA-256 of the zip, hex. The updater won't install without it. */
+  checksum: string;
 }
 
 type OtaState =
-  | { state: 'idle' | 'checking' | 'latest' | 'error' }
+  | { state: 'idle' | 'checking' | 'latest' }
+  | { state: 'error'; message: string }
   | { state: 'downloading' | 'needs-apk'; version: string }
   | { state: 'ready'; version: string; bundleId: string };
 
@@ -60,14 +63,15 @@ export async function checkOta(force = false, quiet = false): Promise<void> {
     let bundle = bundles.find((b) => b.version === m.version && b.status === 'success');
     if (!bundle) {
       useOta.setState({ state: 'downloading', version: m.version }, true);
-      bundle = await CapacitorUpdater.download({ url: m.url, version: m.version });
+      bundle = await CapacitorUpdater.download({ url: m.url, version: m.version, checksum: m.checksum });
     }
     await CapacitorUpdater.next({ id: bundle.id });
     useOta.setState({ state: 'ready', version: m.version, bundleId: bundle.id }, true);
     if (!quiet) toast({ title: 'Update ready', body: 'Applies next time you open the app', action: { label: 'Restart now', run: applyOta }, duration: 10_000 });
   } catch (e) {
     console.warn('Lock In: update check failed', e);
-    useOta.setState({ state: 'error' }, true);
+    const message = e instanceof Error ? e.message : String(e);
+    useOta.setState({ state: 'error', message: /fetch|network|manifest/i.test(message) ? 'Couldn’t reach the update server.' : message }, true);
   }
 }
 
