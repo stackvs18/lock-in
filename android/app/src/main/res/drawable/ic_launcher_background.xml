@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon background: deep graphite with a soft top-left light, like an iOS glass tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18" android:startY="10"
+                android:endX="90" android:endY="104"
+                android:startColor="#FF3C3C40"
+                android:centerColor="#FF1C1C1E"
+                android:endColor="#FF050505" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0 L108,0 L108,46 C80,38 40,40 0,56 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54" android:startY="0"
+                android:endX="54" android:endY="56"
+                android:startColor="#22FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+</vector>

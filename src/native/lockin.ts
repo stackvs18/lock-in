@@ -37,6 +37,8 @@ export interface SyncPayload {
 
 export interface NativeStatus {
   native: boolean;
+  /** Missing on builds before over-the-air updates. */
+  nativeApi?: number;
   notifications: boolean;
   exactAlarms: boolean;
   fullScreen: boolean;

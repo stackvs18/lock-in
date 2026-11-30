@@ -34,6 +34,12 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "LockIn", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class LockInPlugin extends Plugin {
 
+    /**
+     * What this native build can do. Over-the-air web updates that need newer native code ask for a
+     * higher number and wait for a new APK. Keep in step with NATIVE_API in src/native/ota.ts.
+     */
+    static final int NATIVE_API = 2;
+
     private static WeakReference<LockInPlugin> instance = new WeakReference<>(null);
 
     /** Tell the app something happened (an alert was answered) so it can pull the events. */
@@ -107,6 +113,7 @@ public class LockInPlugin extends Plugin {
         Alerts.ensureChannels(c);
         JSObject s = new JSObject();
         s.put("native", true);
+        s.put("nativeApi", NATIVE_API);
         s.put("notifications", NotificationManagerCompat.from(c).areNotificationsEnabled());
         s.put("exactAlarms", Scheduler.canExact(c));
         boolean fullScreen = true;

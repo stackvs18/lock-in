@@ -1,6 +1,8 @@
 name: Android APK
 
 # Every push builds an APK you can grab from the run's artifacts.
+# Every push to main also publishes the web part as an over-the-air update (GitHub Pages, ota/),
+# which installed apps download by themselves. Native (Java) changes still need a new APK.
 # Pushing a tag like v1.2.0 also publishes it as a GitHub Release with LockIn.apk attached.
 
 on:
@@ -12,6 +14,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -49,6 +53,25 @@ jobs:
         env:
           APP_VERSION: ${{ steps.version.outputs.name }}
           APP_REPO: ${{ github.repository }}
+          APP_BUILD: ${{ steps.version.outputs.code }}
+
+      - name: Over-the-air bundle
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p site/ota
+          (cd dist && zip -qr "../site/ota/bundle-${{ steps.version.outputs.code }}.zip" .)
+          NATIVE_API=$(grep -oP 'export const NATIVE_API = \K[0-9]+' src/native/ota.ts)
+          OWNER="${GITHUB_REPOSITORY%%/*}"; REPO="${GITHUB_REPOSITORY#*/}"
+          cat > site/ota/latest.json <<EOF
+          {"build": ${{ steps.version.outputs.code }}, "version": "${{ steps.version.outputs.name }}", "nativeApi": ${NATIVE_API}, "url": "https://${OWNER}.github.io/${REPO}/ota/bundle-${{ steps.version.outputs.code }}.zip"}
+          EOF
+          echo '<!doctype html><meta charset="utf-8"><title>Lock In updates</title><p>Over-the-air updates for the Lock In app.</p>' > site/index.html
+          cat site/ota/latest.json
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: site
 
       - run: npx cap sync android
 
@@ -101,3 +124,15 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "out/LockIn-${{ steps.version.outputs.name }}.apk" out/LockIn.apk \
             --title "Lock In $GITHUB_REF_NAME" \
             --generate-notes
+
+  ota:
+    # Publish the over-the-air update once the APK build (and its tests) passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

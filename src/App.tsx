@@ -15,6 +15,7 @@ import { Player } from '@/components/focus/Player';
 import { MePage } from '@/components/me/MePage';
 import { useFocusWatcher, useTheme } from '@/hooks';
 import { enforceHardMode } from '@/store/data';
+import { checkOta, markAppReady } from '@/native/ota';
 import { useUI, type Tab } from '@/store/ui';
 
 const PAGES: Record<Tab, () => React.ReactNode> = {
@@ -32,8 +33,15 @@ export function App() {
   const Page = PAGES[tab];
 
   useEffect(() => {
+    // The app drew its first screen: keep this version (an update that can't get here is rolled back).
+    markAppReady();
+    checkOta();
     enforceHardMode();
-    const onVisible = () => document.visibilityState === 'visible' && enforceHardMode();
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      enforceHardMode();
+      checkOta();
+    };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);

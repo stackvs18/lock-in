@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Card, Chips, ConfirmButton, Field, Segmented, SectionHead, TextButton, Toggle } from '@/components/ui/kit';
 import { cn } from '@/lib/cn';
 import { checkForUpdate, useUpdate } from '@/lib/update';
+import { applyOta, checkOta, useOta } from '@/native/ota';
 import { LockIn, type SettingsPage as NativePage } from '@/native/lockin';
 import { refreshStatus, requestNotifications, useNative } from '@/native/bridge';
 import { exportData, importData, startOver, updateSettings, useData } from '@/store/data';
@@ -236,37 +237,62 @@ function Backup() {
 
 function About() {
   const update = useUpdate();
-  const [check, setCheck] = useState<'idle' | 'checking' | 'latest' | 'error'>('idle');
+  const ota = useOta();
+  const native = useNative((x) => x.status);
+  const [check, setCheck] = useState<'idle' | 'checking' | 'done' | 'error'>('idle');
   const releases = `https://github.com/${__APP_REPO__}/releases/latest`;
 
   const run = async () => {
     setCheck('checking');
     try {
-      setCheck((await checkForUpdate()) ? 'idle' : 'latest');
+      await Promise.all([checkOta(true), checkForUpdate().catch(() => false)]);
+      setCheck('done');
     } catch {
       setCheck('error');
     }
   };
 
+  const otaLine =
+    ota.state === 'ready'
+      ? `Update ${ota.version} is downloaded. It applies next time you open the app.`
+      : ota.state === 'downloading'
+        ? `Downloading ${ota.version}…`
+        : ota.state === 'needs-apk'
+          ? `Version ${ota.version} needs a new APK: download it from Releases.`
+          : ota.state === 'latest' || check === 'done'
+            ? 'You’re on the latest version.'
+            : ota.state === 'error'
+              ? 'Couldn’t reach the update server. Try again when you’re online.'
+              : 'Changes arrive by themselves: the app checks when you open it.';
+
   return (
     <section className="grid gap-4">
       <SectionHead title="About" />
-      <div className="flex items-center justify-between gap-4">
-        <span>Lock In {__APP_VERSION__}</span>
+      <div className="glass flex items-center justify-between gap-4 rounded-[22px] px-4 py-3.5">
+        <span className="min-w-0">
+          <span className="block font-medium">Lock In {__APP_VERSION__}</span>
+          <span className="block text-[12px] text-muted">
+            Build {__APP_BUILD__ || 'dev'}
+            {native?.native ? ` · native ${native.nativeApi ?? 1}` : ''}
+          </span>
+        </span>
         <a href={releases} target="_blank" rel="noreferrer" className="press glass rounded-full px-4 py-2 text-[13px] font-semibold">
           Releases
         </a>
       </div>
-      {update ? (
+      <p className="px-1 text-[13px] leading-relaxed text-muted">{otaLine}</p>
+      {ota.state === 'ready' ? (
+        <Button onClick={applyOta}>Restart to update now</Button>
+      ) : update && ota.state === 'needs-apk' ? (
         <a href={update.url} target="_blank" rel="noreferrer" className="press inline-flex h-12 items-center justify-center rounded-full bg-fg text-[15px] font-semibold text-bg">
           Download {update.version}
         </a>
       ) : (
         <Button variant="glass" onClick={run} disabled={check === 'checking'}>
-          {check === 'checking' ? 'Checking…' : check === 'latest' ? 'You have the latest' : check === 'error' ? 'Couldn’t check. Try again' : 'Check for updates'}
+          {check === 'checking' ? 'Checking…' : check === 'error' ? 'Couldn’t check. Try again' : 'Check for updates'}
         </Button>
       )}
-      <p className="text-[12px] leading-relaxed text-faint">Install updates over the top: your data stays. Tasks, habits and reminders never leave this phone.</p>
+      <p className="text-[12px] leading-relaxed text-faint">Updates keep your data. Tasks, habits and reminders never leave this phone.</p>
     </section>
   );
 }

@@ -7,6 +7,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.RingtoneManager;
@@ -16,6 +19,7 @@ import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 import android.text.format.DateFormat;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import java.util.Arrays;
 import java.util.Date;
 
@@ -35,7 +39,26 @@ final class Alerts {
     private static final long[] ALARM_VIBRATION = { 0, 700, 500, 700, 500 };
     private static final long[] REMINDER_VIBRATION = { 0, 250, 150, 250 };
 
+    /** Graphite, the app icon's colour, behind the small icon in the notification shade. */
+    private static final int ACCENT = 0xFF2C2C2E;
+    private static Bitmap largeIcon;
+
     private Alerts() {}
+
+    /** The full app icon, shown as the notification's picture (the small icon can only be one colour). */
+    static Bitmap appIcon(Context c) {
+        if (largeIcon != null) return largeIcon;
+        try {
+            Drawable d = ContextCompat.getDrawable(c, R.mipmap.ic_launcher);
+            if (d == null) return null;
+            int px = Math.round(64 * c.getResources().getDisplayMetrics().density);
+            Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, px, px);
+            d.draw(new Canvas(b));
+            largeIcon = b;
+        } catch (Exception ignored) {}
+        return largeIcon;
+    }
 
     static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -110,7 +133,8 @@ final class Alerts {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setWhen(now)
             .setShowWhen(true)
-            .setColor(0xFF000000)
+            .setColor(ACCENT)
+            .setLargeIcon(appIcon(c))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(alarm ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_REMINDER)
             .setPriority(alarm ? NotificationCompat.PRIORITY_MAX : NotificationCompat.PRIORITY_HIGH)
@@ -171,7 +195,8 @@ final class Alerts {
             .setSmallIcon(R.drawable.ic_stat_lockin)
             .setContentTitle(x.getString("title", "Reminder"))
             .setContentText("Missed · rang at " + when)
-            .setColor(0xFF000000)
+            .setColor(ACCENT)
+            .setLargeIcon(appIcon(c))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openApp(c, x.getString("route", "today"), id))
