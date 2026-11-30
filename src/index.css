@@ -120,6 +120,38 @@
   }
 }
 
+/*
+ * Liquid glass off: opaque black and white surfaces, no blur, no moving glow, no big shadows.
+ * Blur over a moving background is the costly part on slow phones.
+ */
+[data-glass="off"] {
+  --bg: #ffffff;
+  --glass: #f4f4f5;
+  --glass-strong: #ffffff;
+  --glass-border: rgb(10 10 10 / 0.08);
+  --glass-shine: transparent;
+  --glass-shadow: none;
+}
+[data-glass="off"][data-theme="dark"] {
+  --bg: #000000;
+  --glass: #111112;
+  --glass-strong: #161617;
+  --glass-border: rgb(255 255 255 / 0.1);
+}
+[data-glass="off"] body::before {
+  display: none;
+  animation: none;
+}
+[data-glass="off"] *,
+[data-glass="off"] *::before,
+[data-glass="off"] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-glass="off"] :is(.glass, .glass-strong, .card) {
+  box-shadow: none !important;
+}
+
 @keyframes sheet-up {
   from { transform: translateY(40px); opacity: 0; }
   to { transform: none; opacity: 1; }

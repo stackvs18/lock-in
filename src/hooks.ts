@@ -32,6 +32,11 @@ export function useTheme() {
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
   }, [theme]);
+
+  const glass = useData((d) => d.settings.glass);
+  useEffect(() => {
+    document.documentElement.dataset.glass = glass === false ? 'off' : 'on';
+  }, [glass]);
 }
 
 /** Finishes the focus timer when it runs out, whichever page is open (or when the app comes back). */

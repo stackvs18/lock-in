@@ -185,6 +185,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pausedUntil: null,
   haptics: true,
   keepAwake: true,
+  glass: true,
   focus: { focus: 25, short: 5, long: 15, longEvery: 4, alert: 'alarm', autoStart: false },
 };
 

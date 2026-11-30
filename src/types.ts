@@ -225,6 +225,8 @@ export interface Settings {
   pausedUntil: number | null;
   haptics: boolean;
   keepAwake: boolean;
+  /** Frosted see-through glass. Off: plain opaque surfaces, no blur, lighter on slow phones. */
+  glass: boolean;
   focus: {
     focus: number;
     short: number;

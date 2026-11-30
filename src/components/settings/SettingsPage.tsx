@@ -62,6 +62,9 @@ export function SettingsPanel() {
         <Row title="Vibrate on taps" sub="And at each breath during exercises">
           <Toggle checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} label="Vibrate on taps" />
         </Row>
+        <Row title="Liquid glass" sub="Frosted see-through look. Turn off for plain black and white that runs faster on older phones">
+          <Toggle checked={settings.glass !== false} onChange={(glass) => updateSettings({ glass })} label="Liquid glass" />
+        </Row>
         <Row title="Keep the screen on" sub="While the focus timer or an exercise runs">
           <Toggle checked={settings.keepAwake} onChange={(keepAwake) => updateSettings({ keepAwake })} label="Keep the screen on" />
         </Row>

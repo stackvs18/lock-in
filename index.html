@@ -13,7 +13,9 @@
       // Apply a saved theme before first paint so there is no flash.
       try {
         const raw = localStorage.getItem('lockin:data');
-        const theme = raw ? JSON.parse(raw).state.settings.theme : 'system';
+        const settings = raw ? JSON.parse(raw).state.settings : {};
+        const theme = settings.theme || 'system';
+        if (settings.glass === false) document.documentElement.dataset.glass = 'off';
         const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.dataset.theme = 'dark';
       } catch {}
