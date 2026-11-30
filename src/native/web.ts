@@ -55,6 +55,11 @@ export class LockInWeb extends WebPlugin implements Omit<LockInPlugin, 'addListe
 
   async exitApp() {}
 
+  async installApk({ url }: { url: string }) {
+    window.open(url, '_blank');
+    return { status: 'installing' as const };
+  }
+
   /** For debugging in the console. */
   get lastPayload() {
     return this.payload;

@@ -81,6 +81,8 @@ export interface LockInPlugin {
   vibrate(options: { ms: number }): Promise<void>;
   keepAwake(options: { on: boolean }): Promise<void>;
   exitApp(): Promise<void>;
+  /** Native 3+. Downloads the APK and opens Android's installer. */
+  installApk(options: { url: string }): Promise<{ status: 'installing' | 'needs-permission' }>;
   addListener(event: 'changed' | 'back', fn: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'route', fn: (data: { route: string }) => void): Promise<PluginListenerHandle>;
 }

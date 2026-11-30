@@ -15,6 +15,7 @@ import android.os.VibratorManager;
 import android.provider.Settings;
 import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.FileProvider;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -25,7 +26,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -38,7 +45,7 @@ public class LockInPlugin extends Plugin {
      * What this native build can do. Over-the-air web updates that need newer native code ask for a
      * higher number and wait for a new APK. Keep in step with NATIVE_API in src/native/ota.ts.
      */
-    static final int NATIVE_API = 2;
+    static final int NATIVE_API = 3; // 3: installApk
 
     private static WeakReference<LockInPlugin> instance = new WeakReference<>(null);
 
@@ -247,6 +254,76 @@ public class LockInPlugin extends Plugin {
                 else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         call.resolve();
+    }
+
+    /**
+     * Download a new APK and hand it to Android's installer. Android always asks you to confirm the
+     * install; the first time it also asks to let Lock In install apps.
+     */
+    @PluginMethod
+    public void installApk(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("Bad update link");
+            return;
+        }
+        Context c = getContext();
+        if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
+            Intent allow = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getActivity().startActivity(allow);
+            } catch (Exception ignored) {}
+            JSObject ret = new JSObject();
+            ret.put("status", "needs-permission");
+            call.resolve(ret);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                File dir = new File(c.getCacheDir(), "updates");
+                if (!dir.exists() && !dir.mkdirs()) throw new Exception("No space for the download");
+                File apk = new File(dir, "LockIn-update.apk");
+                download(url, apk);
+                Uri uri = FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", apk);
+                Intent install = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(install);
+                JSObject ret = new JSObject();
+                ret.put("status", "installing");
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Download failed: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** GET with redirects (GitHub sends release files from another host). */
+    private static void download(String url, File to) throws Exception {
+        String next = url;
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection conn = (HttpURLConnection) new URL(next).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(20_000);
+            conn.setReadTimeout(60_000);
+            int code = conn.getResponseCode();
+            if (code >= 300 && code < 400) {
+                next = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (next == null || !next.startsWith("https://")) throw new Exception("Bad redirect");
+                continue;
+            }
+            if (code != 200) throw new Exception("HTTP " + code);
+            try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(to)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            } finally {
+                conn.disconnect();
+            }
+            return;
+        }
+        throw new Exception("Too many redirects");
     }
 
     @PluginMethod

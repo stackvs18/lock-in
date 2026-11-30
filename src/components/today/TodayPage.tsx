@@ -16,6 +16,7 @@ import { upcoming } from '@/lib/upcoming';
 import { useUpdate } from '@/lib/update';
 import { computeXp } from '@/lib/xp';
 import { haptic } from '@/native/bridge';
+import { installApk } from '@/native/ota';
 import { addTask, bumpCount, dayLog, useData } from '@/store/data';
 import { go, useUI } from '@/store/ui';
 
@@ -228,10 +229,10 @@ function UpdateBanner() {
   const update = useUpdate();
   if (!update) return null;
   return (
-    <a href={update.url} target="_blank" rel="noreferrer" className="press flex items-center justify-between gap-4 rounded-full bg-fg py-2 pr-2 pl-5 text-bg">
+    <button type="button" onClick={() => installApk(update.url)} className="press flex w-full items-center justify-between gap-4 rounded-full bg-fg py-2 pr-2 pl-5 text-left text-bg">
       <span className="text-[14px]">Lock In {update.version} is out</span>
-      <span className="shrink-0 rounded-full bg-bg px-4 py-2 text-[13px] font-semibold text-fg">Download</span>
-    </a>
+      <span className="shrink-0 rounded-full bg-bg px-4 py-2 text-[13px] font-semibold text-fg">Update</span>
+    </button>
   );
 }
 
