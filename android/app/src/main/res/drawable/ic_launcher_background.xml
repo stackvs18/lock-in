@@ -6,6 +6,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- rounded-tile: keep the icon curved even where the launcher shows it unmasked. -->
+    <group>
+        <clip-path android:pathData="M35,19 L73,19 A16,16 0 0 1 89,35 L89,73 A16,16 0 0 1 73,89 L35,89 A16,16 0 0 1 19,73 L19,35 A16,16 0 0 1 35,19 Z" />
     <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -27,4 +30,5 @@
                 android:endColor="#00FFFFFF" />
         </aapt:attr>
     </path>
+    </group>
 </vector>
